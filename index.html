@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calcul scientifique — cinq méthodes numériques</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/instrument-serif@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/instrument-serif@5/400-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/500.css">
+<style>
+  :root{
+    --paper:#f2eee5; --card:#f8f5ee; --ink:#17171a; --mute:#6f6a62; --dim:#9a948a; --line:#ddd6c8;
+    --red:#d4471b; --blue:#21507e;
+    --serif:"Instrument Serif", Georgia, serif;
+    --sans:"IBM Plex Sans", system-ui, sans-serif;
+    --mono:"IBM Plex Mono", ui-monospace, monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+  body{overflow-x:hidden;
+    background-image:linear-gradient(rgba(23,23,26,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(23,23,26,.045) 1px,transparent 1px);
+    background-size:24px 24px}
+  .wrap{max-width:1160px;margin:0 auto;padding:0 32px}
+
+  .hero{min-height:100vh;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:40px;max-width:1160px;margin:0 auto;padding:60px 32px}
+  .kicker{font:500 12px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+  h1{font:400 clamp(64px,9vw,132px)/.9 var(--serif);letter-spacing:-.01em;margin:18px 0 28px}
+  h1 em{font-style:italic}
+  .lede{max-width:440px;color:#3c3a36;font-size:17px}
+  .toc{list-style:none;margin-top:34px;font:14px/2 var(--mono)}
+  .toc a{color:var(--ink);text-decoration:none;border-bottom:1px solid transparent}
+  .toc a:hover{border-color:var(--red)}
+  .toc span{color:var(--red);margin-right:14px}
+  .meta{margin-top:34px;font:12px/1.6 var(--mono);color:var(--mute)}
+  .hero canvas{width:100%;aspect-ratio:1/1;display:block}
+
+  section.tp{padding:110px 0 30px;border-top:1px solid var(--line)}
+  .head{display:grid;grid-template-columns:120px 1fr;gap:24px;align-items:baseline;margin-bottom:40px}
+  .num{font:400 64px/1 var(--serif);color:var(--red)}
+  h2{font:400 clamp(36px,4.6vw,58px)/1.02 var(--serif)}
+  .tag{font:12px var(--mono);color:var(--mute);margin-top:10px}
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:48px}
+  .prose p{color:#3c3a36;margin-bottom:16px;font-size:15.5px}
+  .prose strong{font-weight:500;color:var(--ink)}
+  .eq{font:italic 22px/1.45 var(--serif);padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:22px 0}
+  .eq small{display:block;font:11px var(--mono);font-style:normal;color:var(--dim);letter-spacing:.06em;margin-top:4px}
+  figure{background:var(--card);border:1px solid var(--line)}
+  figure canvas{display:block;width:100%}
+  figcaption{padding:12px 16px;border-top:1px solid var(--line);font:12px/1.5 var(--mono);color:var(--mute)}
+  .ctrl{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:14px 16px;border-top:1px solid var(--line);font:12px var(--mono);color:var(--mute)}
+  .ctrl label{display:flex;align-items:center;gap:10px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:170px;height:2px;background:var(--line);outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--red);cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--red);cursor:pointer}
+  .val{color:var(--ink);min-width:40px;display:inline-block}
+  .seg{display:flex;border:1px solid var(--line)}
+  .seg button{font:12px var(--mono);background:none;border:0;border-right:1px solid var(--line);padding:6px 11px;color:var(--mute);cursor:pointer}
+  .seg button:last-child{border-right:0}
+  .seg button.on{background:var(--ink);color:var(--paper)}
+  .readout{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}
+  .readout div{padding:12px 16px;border-right:1px solid var(--line);font:11px var(--mono);color:var(--dim);letter-spacing:.04em}
+  .readout div:last-child{border-right:0}
+  .readout b{display:block;font:500 19px/1.4 var(--mono);color:var(--ink);letter-spacing:0;margin-top:2px;white-space:nowrap}
+  .readout b.bad{color:var(--red)}
+  .note{font:12px/1.6 var(--mono);color:var(--mute);margin-top:14px}
+  .legend{display:flex;gap:18px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:18px;height:2px;vertical-align:middle;margin-right:6px}
+
+  footer{border-top:1px solid var(--line);margin-top:110px;padding:40px 0 60px;font:12px/1.7 var(--mono);color:var(--mute)}
+  footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:20px}
+
+  @media (max-width:900px){
+    .hero{grid-template-columns:1fr;min-height:auto;padding-top:60px}
+    .grid{grid-template-columns:1fr}
+    .head{grid-template-columns:1fr;gap:6px}
+    .readout{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div>
+    <div class="kicker">SeaTech Toulon · SYSMER · 2025</div>
+    <h1>Calcul<br><em>scientifique</em></h1>
+    <p class="lede">Cinq TP pour approcher numériquement ce qu'on ne sait pas calculer à la main : une racine, une fonction, une intégrale, une équation différentielle et une EDP de transport. Chaque méthode est implémentée sous MATLAB, puis confrontée à la solution exacte.</p>
+    <ol class="toc">
+      <li><a href="#tp1"><span>01</span>Méthode du point fixe</a></li>
+      <li><a href="#tp2"><span>02</span>Interpolation polynomiale</a></li>
+      <li><a href="#tp3"><span>03</span>Intégration numérique</a></li>
+      <li><a href="#tp4"><span>04</span>Équations différentielles</a></li>
+      <li><a href="#tp5"><span>05</span>Différences finies</a></li>
+    </ol>
+    <div class="meta">Julien Dubuc<br>Enseignant : M. Ersoy</div>
+  </div>
+  <canvas id="hero"></canvas>
+</header>
+
+<!-- 01 -->
+<section class="tp" id="tp1"><div class="wrap">
+  <div class="head"><div class="num">01</div>
+    <div><h2>Méthode du <em>point fixe</em></h2><div class="tag">racine de f(x) = x − e<sup>−x</sup> sur [0, 1]</div></div></div>
+  <div class="grid">
+    <div class="prose">
+      <p>On réécrit f(x) = 0 sous la forme x = φ(x), puis on itère x<sub>n+1</sub> = φ(x<sub>n</sub>). Si φ envoie [a, b] dans lui-même et que |φ'| &lt; 1, la suite converge vers un unique point fixe.</p>
+      <p>Le TP étudie la famille <strong>φ<sub>α</sub>(x) = x − α f(x)</strong>. Le choix de α règle la vitesse : quand φ'<sub>α</sub> s'annule au point fixe, la convergence devient très rapide.</p>
+      <div class="eq">x* ≈ 0,567143 &nbsp;·&nbsp; α<sub>opt</sub> ≈ 0,638
+        <small>RAPPORT : k = 3 ITÉRATIONS À α OPTIMAL, 14 AU MIEUX POUR α &lt; 1/2</small></div>
+      <p>Bougez α et regardez la toile : en escalier quand φ' &gt; 0, en spirale quand φ' &lt; 0, et elle s'échappe quand α est trop grand.</p>
+    </div>
+    <figure>
+      <canvas id="c1" height="440"></canvas>
+      <div class="ctrl"><label>α <input id="a1" type="range" min="0.05" max="1.3" step="0.005" value="0.4"><span class="val" id="a1v"></span></label>
+        <span class="legend"><span><i style="background:var(--ink)"></i>φ<sub>α</sub></span><span><i style="background:var(--red)"></i>itérations</span></span></div>
+      <div class="readout">
+        <div>itérations k<b id="o1k"></b></div><div>x<sub>k</sub><b id="o1x"></b></div><div>|φ'<sub>α</sub>(x*)|<b id="o1d"></b></div><div>état<b id="o1s"></b></div>
+      </div>
+      <figcaption>Fig. 1 — diagramme en toile d'araignée, x<sub>0</sub> = 0, arrêt quand |f(x)| &lt; 10<sup>−8</sup> (k<sub>max</sub> = 200)</figcaption>
+    </figure>
+  </div>
+</div></section>
+
+<!-- 02 -->
+<section class="tp" id="tp2"><div class="wrap">
+  <div class="head"><div class="num">02</div>
+    <div><h2>Interpolation <em>et phénomène de Runge</em></h2><div class="tag">f(x) = 1 / (1 + x²) sur [−5, 5] · différences divisées de Newton</div></div></div>
+  <div class="grid">
+    <div class="prose">
+      <p>On connaît une fonction seulement en quelques points et on cherche le polynôme qui passe par tous. Intuitivement, plus de points devrait donner une meilleure approximation.</p>
+      <p>Avec des points <strong>équidistants</strong>, c'est faux : le polynôme se met à osciller violemment près des bords. C'est le phénomène de Runge.</p>
+      <p>Les <strong>points de Tchebychev</strong>, resserrés vers les extrémités, minimisent le terme ∏(x − x<sub>i</sub>) de l'erreur et font disparaître ces oscillations.</p>
+      <div class="eq">x<sub>i</sub> = cos((2i + 1)π / (2n + 2))
+        <small>POINTS DE TCHEBYCHEV SUR [−1, 1], RAMENÉS SUR [a, b]</small></div>
+    </div>
+    <figure>
+      <canvas id="c2" height="400"></canvas>
+      <div class="ctrl">
+        <div class="seg" id="s2"><button class="on" data-v="eq">équidistants</button><button data-v="ch">Tchebychev</button></div>
+        <label>degré n <input id="n2" type="range" min="2" max="20" step="1" value="10"><span class="val" id="n2v"></span></label>
+      </div>
+      <div class="readout">
+        <div>points<b id="o2p"></b></div><div>erreur max<b id="o2e"></b></div><div>répartition<b id="o2r"></b></div><div>f(±5)<b>0,0385</b></div>
+      </div>
+      <figcaption>Fig. 2 — f en pointillés, polynôme d'interpolation en rouge</figcaption>
+    </figure>
+  </div>
+</div></section>
+
+<!-- 03 -->
+<section class="tp" id="tp3"><div class="wrap">
+  <div class="head"><div class="num">03</div>
+    <div><h2>Intégration <em>numérique</em></h2><div class="tag">formules de quadrature composites · cas 1 : f(x) = e<sup>x</sup> sur [0, 1]</div></div></div>
+  <div class="grid">
+    <div class="prose">
+      <p>On découpe [a, b] en n morceaux et on remplace f, sur chacun, par quelque chose qu'on sait intégrer : une constante (rectangles), un segment (trapèzes) ou une parabole (Simpson).</p>
+      <p>L'ordre de la méthode dit à quelle vitesse l'erreur chute quand n augmente. Simpson est d'ordre 4 : diviser le pas par deux divise l'erreur par seize.</p>
+      <div class="eq">I<sub>n</sub>(f) = Σ w<sub>k</sub> f(x<sub>k</sub>) &nbsp;·&nbsp; e<sub>n</sub> = |I − I<sub>n</sub>|
+        <small>RAPPORT : &gt; 800 000 RECTANGLES POUR ÉGALER SIMPSON</small></div>
+      <p>Le rapport montre aussi que l'ordre ne fait pas tout : sur une fonction discontinue (cas 2), la méthode la plus précise n'est plus forcément la plus élevée.</p>
+    </div>
+    <figure>
+      <canvas id="c3" height="380"></canvas>
+      <div class="ctrl">
+        <div class="seg" id="s3"><button data-v="L">rect. gauche</button><button data-v="R">rect. droite</button><button data-v="M">point milieu</button><button class="on" data-v="T">trapèzes</button><button data-v="S">Simpson</button></div>
+        <label>n <input id="n3" type="range" min="1" max="24" step="1" value="4"><span class="val" id="n3v"></span></label>
+      </div>
+      <div class="readout">
+        <div>I<sub>n</sub><b id="o3i"></b></div><div>I exacte = e − 1<b>1,718282</b></div><div>erreur<b id="o3e"></b></div><div>ordre<b id="o3o"></b></div>
+      </div>
+      <figcaption>Fig. 3 — aire calculée par la méthode choisie sous la courbe e<sup>x</sup></figcaption>
+    </figure>
+  </div>
+</div></section>
+
+<!-- 04 -->
+<section class="tp" id="tp4"><div class="wrap">
+  <div class="head"><div class="num">04</div>
+    <div><h2>Euler explicite, <em>Euler implicite</em></h2><div class="tag">x' = −λx, x(0) = 1, λ = 10</div></div></div>
+  <div class="grid">
+    <div class="prose">
+      <p>On discrétise le temps avec un pas Δt. <strong>Euler explicite</strong> utilise la pente au début du pas, <strong>Euler implicite</strong> celle à la fin, ce qui demande de résoudre une équation à chaque pas.</p>
+      <p>Sur ce problème, le schéma explicite multiplie la solution par (1 − λΔt) à chaque pas. Dès que Δt dépasse 2/λ = 0,2, ce facteur sort de [−1, 1] et la solution explose. L'implicite, avec 1/(1 + λΔt), reste stable pour tout pas.</p>
+      <div class="eq">x<sub>n+1</sub> = (1 − λΔt) x<sub>n</sub> &nbsp;·&nbsp; x<sub>n+1</sub> = x<sub>n</sub> / (1 + λΔt)
+        <small>EXPLICITE · IMPLICITE</small></div>
+      <p>Le TP compare aussi ces schémas à une méthode personnelle et évoque Runge-Kutta 4 comme alternative moderne.</p>
+    </div>
+    <figure>
+      <canvas id="c4" height="380"></canvas>
+      <div class="ctrl"><label>pas Δt <input id="d4" type="range" min="0.01" max="0.3" step="0.005" value="0.08"><span class="val" id="d4v"></span></label>
+        <span class="legend"><span><i style="background:var(--ink)"></i>exacte</span><span><i style="background:var(--red)"></i>explicite</span><span><i style="background:var(--blue)"></i>implicite</span></span></div>
+      <div class="readout">
+        <div>λΔt<b id="o4l"></b></div><div>facteur explicite<b id="o4e"></b></div><div>facteur implicite<b id="o4i"></b></div><div>explicite<b id="o4s"></b></div>
+      </div>
+      <figcaption>Fig. 4 — solutions sur t ∈ [0 ; 1,2]</figcaption>
+    </figure>
+  </div>
+</div></section>
+
+<!-- 05 -->
+<section class="tp" id="tp5"><div class="wrap">
+  <div class="head"><div class="num">05</div>
+    <div><h2>Différences finies <em>pour le transport</em></h2><div class="tag">∂u/∂t + c ∂u/∂x = 0, c = 1 · solution exacte u(x, t) = u<sub>0</sub>(x − ct)</div></div></div>
+  <div class="grid">
+    <div class="prose">
+      <p>L'équation de transport décale simplement le profil initial à la vitesse c. On remplace les dérivées par des différences finies sur une grille, et le choix du stencil change tout.</p>
+      <p><strong>S1</strong> (décentré aval) et <strong>S2</strong> (centré) sont instables : l'erreur grandit à chaque pas. <strong>S3</strong> (décentré amont) est stable sous la condition CFL mais diffuse le créneau. <strong>S5</strong>, la correction de Lax-Wendroff de S2, est d'ordre 2 : moins de diffusion, mais des oscillations près des fronts.</p>
+      <div class="eq">CFL = c Δt / Δx ≤ 1
+        <small>CONDITION DE COURANT-FRIEDRICHS-LEWY</small></div>
+    </div>
+    <figure>
+      <canvas id="c5" height="340"></canvas>
+      <div class="ctrl">
+        <div class="seg" id="s5"><button data-v="S1">S1 aval</button><button data-v="S2">S2 centré</button><button class="on" data-v="S3">S3 amont</button><button data-v="S5">S5 Lax-Wendroff</button></div>
+        <label>CFL <input id="k5" type="range" min="0.1" max="1.2" step="0.05" value="0.9"><span class="val" id="k5v"></span></label>
+      </div>
+      <div class="readout">
+        <div>pas de temps<b id="o5n"></b></div><div>max |u|<b id="o5m"></b></div><div>ordre<b id="o5o"></b></div><div>état<b id="o5s"></b></div>
+      </div>
+      <figcaption>Fig. 5 — créneau transporté sur un domaine périodique (100 mailles), solution exacte en pointillés</figcaption>
+    </figure>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <div>Calcul scientifique — 5 TP<br>SeaTech, Université de Toulon, 2025</div>
+  <div>Julien Dubuc</div>
+</div></footer>
+
+<script>
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = {ink:css('--ink'), mute:css('--mute'), dim:css('--dim'), line:css('--line'), red:css('--red'), blue:css('--blue'), card:css('--card')};
+const MONO = '11px "IBM Plex Mono", monospace';
+const $ = id => document.getElementById(id);
+const fr = (v, d) => v.toFixed(d).replace('.', ',');
+const sci = v => { if (!isFinite(v)) return '∞'; if (v === 0) return '0'; const e = Math.floor(Math.log10(Math.abs(v))); return e >= -2 ? fr(v, 4) : fr(v/10**e, 2) + 'e' + e; };
+
+function fit(cv){
+  const w = cv.clientWidth, h = cv.getAttribute('height') === null ? cv.clientWidth : +cv.getAttribute('height');
+  if (cv.getAttribute('height') !== null) cv.style.height = h + 'px';
+  cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR);
+  const ctx = cv.getContext('2d'); ctx.setTransform(DPR,0,0,DPR,0,0);
+  return {ctx, w, h};
+}
+function loop(el, draw){
+  let on = false, raf = 0, t0 = performance.now();
+  requestAnimationFrame(() => draw(0));
+  const tick = now => { draw((now - t0)/1000); if (on) raf = requestAnimationFrame(tick); };
+  new IntersectionObserver(es => { const v = es[0].isIntersecting;
+    if (v && !on){ on = true; raf = requestAnimationFrame(tick); } else if (!v){ on = false; cancelAnimationFrame(raf); } }).observe(el);
+}
+// plot frame: maps data box to pixels, draws light axes
+function frame(ctx, w, h, box, pad, opt = {}){
+  const [x0, x1, y0, y1] = box, [pl, pr, pt, pb] = pad;
+  const X = x => pl + (x - x0)/(x1 - x0)*(w - pl - pr), Y = y => h - pb - (y - y0)/(y1 - y0)*(h - pt - pb);
+  ctx.font = MONO; ctx.lineWidth = 1;
+  (opt.xt || []).forEach(v => { ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(X(v)+.5, pt); ctx.lineTo(X(v)+.5, h-pb); ctx.stroke();
+    ctx.fillStyle = C.dim; ctx.textAlign = 'center'; ctx.fillText(String(v).replace('.', ','), X(v), h - pb + 16); });
+  (opt.yt || []).forEach(v => { ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(pl, Y(v)+.5); ctx.lineTo(w-pr, Y(v)+.5); ctx.stroke();
+    ctx.fillStyle = C.dim; ctx.textAlign = 'right'; ctx.fillText(String(v).replace('.', ','), pl - 8, Y(v) + 4); });
+  return {X, Y};
+}
+function curve(ctx, X, Y, f, a, b, n = 400, clip){
+  ctx.beginPath(); let pen = false;
+  for (let i = 0; i <= n; i++){ const x = a + (b-a)*i/n, y = f(x);
+    if (!isFinite(y) || (clip && (y < clip[0] || y > clip[1]))){ pen = false; continue; }
+    pen ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)); pen = true; }
+  ctx.stroke();
+}
+function expLabel(ctx, x, y, size, col, pre = ''){ // draws "<pre>e^{-x}" with a real superscript
+  ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.font = `italic ${size}px "Instrument Serif", serif`;
+  ctx.fillText(pre + 'e', x, y); const w = ctx.measureText(pre + 'e').width;
+  ctx.font = `italic ${Math.round(size*0.62)}px "Instrument Serif", serif`; ctx.fillText('−x', x + w + 1, y - size*0.42); }
+function seg(id, cb){ const el = $(id); el.querySelectorAll('button').forEach(b => b.onclick = () => {
+  el.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); cb(b.dataset.v); }); return el.querySelector('.on').dataset.v; }
+
+/* ---------- hero: cobweb for e^{-x}, drawn progressively ---------- */
+(() => {
+  const cv = $('hero'); let G = fit(cv); addEventListener('resize', () => G = fit(cv));
+  const pts = []; let x = 0.02; for (let i = 0; i < 30; i++){ const y = Math.exp(-x); pts.push([x, y]); x = y; }
+  loop(cv, t => {
+    const {ctx, w, h} = G; ctx.clearRect(0,0,w,h);
+    const {X, Y} = frame(ctx, w, h, [0, 1.02, 0, 1.02], [8, 8, 8, 8]);
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(1.02), Y(0)); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(0), Y(1.02)); ctx.stroke();
+    ctx.globalAlpha = .13; ctx.lineWidth = 1;
+    for (let a = 0.15; a < 1; a += 0.1) curve(ctx, X, Y, x => x - a*(x - Math.exp(-x)), 0, 1);
+    ctx.globalAlpha = 1;
+    ctx.setLineDash([5,5]); ctx.strokeStyle = C.mute; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(1), Y(1)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2.2; curve(ctx, X, Y, x => Math.exp(-x), 0, 1);
+    // progressive cobweb, 8 s cycle
+    const prog = Math.min(1, ((t % 9) / 7)) * 2 * 12; // segments drawn
+    ctx.strokeStyle = C.red; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(X(pts[0][0]), Y(0));
+    let drawn = 0;
+    for (let i = 0; i < 12 && drawn < prog; i++){
+      const [px, py] = pts[i];
+      const s1 = Math.min(1, prog - drawn); ctx.lineTo(X(px), Y((i ? px : 0) + (py - (i ? px : 0))*s1)); drawn++;
+      if (drawn >= prog) break;
+      const s2 = Math.min(1, prog - drawn); ctx.lineTo(X(px + (py - px)*s2), Y(py)); drawn++;
+    }
+    ctx.stroke();
+    const xs = 0.5671432904; ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(X(xs), Y(xs), 5, 0, 7); ctx.fill();
+    ctx.font = 'italic 22px "Instrument Serif", serif'; ctx.fillStyle = C.ink; ctx.textAlign = 'left';
+    expLabel(ctx, X(0.14) + 14, Y(Math.exp(-0.14)) + 28, 22, C.ink, 'y = ');
+    ctx.fillStyle = C.mute; ctx.fillText('y = x', X(0.86), Y(0.92));
+    ctx.font = '500 12px "IBM Plex Mono", monospace'; ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.fillText('x* ≈ 0,567', X(xs) + 10, Y(xs) + 24);
+  });
+})();
+
+/* ---------- 01 fixed point ---------- */
+(() => {
+  const cv = $('c1'), sl = $('a1'); let G = fit(cv); addEventListener('resize', () => G = fit(cv));
+  const f = x => x - Math.exp(-x), xs = 0.5671432904;
+  loop(cv, t => {
+    const a = +sl.value, phi = x => x - a*f(x);
+    $('a1v').textContent = fr(a, 3);
+    const pts = [0]; let x = 0, k = 0, div = false;
+    while (Math.abs(f(x)) > 1e-8 && k < 200){ x = phi(x); k++; pts.push(x); if (!isFinite(x) || Math.abs(x) > 1e6){ div = true; break; } }
+    const d = Math.abs(1 - a*(1 + Math.exp(-xs)));
+    $('o1k').textContent = div ? '—' : (k >= 200 ? '> 200' : k);
+    $('o1x').textContent = div || !isFinite(x) ? '—' : fr(x, 6);
+    $('o1d').textContent = fr(d, 3);
+    const st = $('o1s'); const ok = !div && k < 200;
+    st.textContent = ok ? (d < 1e-2 ? 'optimal' : 'converge') : 'diverge'; st.className = ok ? '' : 'bad';
+
+    const {ctx, w, h} = G; ctx.clearRect(0,0,w,h);
+    const {X, Y} = frame(ctx, w, h, [-0.1, 1.1, -0.15, 1.15], [44, 16, 16, 30], {xt:[0,0.25,0.5,0.75,1], yt:[0,0.5,1]});
+    ctx.setLineDash([5,5]); ctx.strokeStyle = C.mute; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(-0.1), Y(-0.1)); ctx.lineTo(X(1.1), Y(1.1)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = C.dim; ctx.lineWidth = 1; curve(ctx, X, Y, x => Math.exp(-x), -0.1, 1.1);
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2.2; curve(ctx, X, Y, phi, -0.1, 1.1, 300, [-0.15, 1.15]);
+    // animated cobweb: reveal one step every 0.45 s, pause, restart
+    const steps = Math.min(pts.length - 1, 25), cyc = steps*0.45 + 2, shown = Math.min(steps, Math.floor((t % cyc)/0.45));
+    ctx.save(); ctx.beginPath(); ctx.rect(X(-0.1), Y(1.15), X(1.1)-X(-0.1), Y(-0.15)-Y(1.15)); ctx.clip();
+    ctx.strokeStyle = C.red; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(X(pts[0]), Y(0));
+    for (let i = 0; i < shown; i++){ ctx.lineTo(X(pts[i]), Y(pts[i+1])); ctx.lineTo(X(pts[i+1]), Y(pts[i+1])); }
+    ctx.stroke();
+    for (let i = 0; i <= shown; i++){ ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(X(pts[i]), Y(i ? pts[i] : 0), 3, 0, 7); ctx.fill(); }
+    ctx.restore();
+    ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(X(xs), Y(xs), 4.5, 0, 7); ctx.fill();
+    ctx.font = 'italic 19px "Instrument Serif", serif'; ctx.fillStyle = C.mute; ctx.textAlign = 'left';
+    ctx.fillText('y = x', X(1.0), Y(1.06)); expLabel(ctx, X(0.03), Y(Math.exp(-0.03)) - 10, 19, C.mute);
+  });
+})();
+
+/* ---------- 02 interpolation ---------- */
+(() => {
+  const cv = $('c2'), sl = $('n2'); let G = fit(cv), mode = seg('s2', v => { mode = v; draw(); });
+  const f = x => 1/(1 + x*x);
+  function draw(){
+    const n = +sl.value; $('n2v').textContent = n;
+    const xs = [];
+    for (let i = 0; i <= n; i++) xs.push(mode === 'eq' ? -5 + 10*i/n : 5*Math.cos((2*i + 1)*Math.PI/(2*n + 2)));
+    const ys = xs.map(f);
+    // barycentric weights
+    const wts = xs.map((xi, j) => 1/xs.reduce((p, xk, k) => k === j ? p : p*(xi - xk), 1));
+    const P = x => { let num = 0, den = 0; for (let j = 0; j <= n; j++){ const d = x - xs[j]; if (Math.abs(d) < 1e-12) return ys[j]; const q = wts[j]/d; num += q*ys[j]; den += q; } return num/den; };
+    let emax = 0; for (let i = 0; i <= 2000; i++){ const x = -5 + 10*i/2000; emax = Math.max(emax, Math.abs(P(x) - f(x))); }
+    $('o2p').textContent = n + 1; $('o2e').textContent = sci(emax); $('o2e').className = emax > 0.5 ? 'bad' : '';
+    $('o2r').textContent = mode === 'eq' ? 'uniforme' : 'Tchebychev';
+    const {ctx, w, h} = G; ctx.clearRect(0,0,w,h);
+    const {X, Y} = frame(ctx, w, h, [-5.2, 5.2, -0.8, 1.6], [44, 16, 16, 30], {xt:[-5,-2.5,0,2.5,5], yt:[-0.5,0,0.5,1,1.5]});
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 1.6; ctx.setLineDash([5,4]); curve(ctx, X, Y, f, -5, 5); ctx.setLineDash([]);
+    ctx.save(); ctx.beginPath(); ctx.rect(X(-5.2), Y(1.6), X(5.2) - X(-5.2), Y(-0.8) - Y(1.6)); ctx.clip();
+    ctx.strokeStyle = C.red; ctx.lineWidth = 2.2; curve(ctx, X, Y, P, -5, 5, 800); ctx.restore();
+    xs.forEach((x, i) => { ctx.fillStyle = C.card; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X(x), Y(ys[i]), 4, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = C.dim; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(x), Y(-0.8)); ctx.lineTo(X(x), Y(-0.8) - 6); ctx.stroke(); });
+  }
+  sl.oninput = draw; addEventListener('resize', () => { G = fit(cv); draw(); }); requestAnimationFrame(draw);
+})();
+
+/* ---------- 03 quadrature ---------- */
+(() => {
+  const cv = $('c3'), sl = $('n3'); let G = fit(cv), m = seg('s3', v => { m = v; draw(); });
+  const f = Math.exp, I = Math.E - 1, ord = {L:'1', R:'1', M:'2', T:'2', S:'4'};
+  function quad(n){ const h = 1/n; let s = 0;
+    for (let i = 0; i < n; i++){ const a = i*h, b = a + h, c = a + h/2;
+      s += m === 'L' ? h*f(a) : m === 'R' ? h*f(b) : m === 'M' ? h*f(c) : m === 'T' ? h*(f(a)+f(b))/2 : h*(f(a) + 4*f(c) + f(b))/6; }
+    return s; }
+  function draw(){
+    const n = +sl.value; $('n3v').textContent = n;
+    const In = quad(n); $('o3i').textContent = fr(In, 6); $('o3e').textContent = sci(Math.abs(I - In)); $('o3o').textContent = ord[m];
+    const {ctx, w, h} = G; ctx.clearRect(0,0,w,h);
+    const {X, Y} = frame(ctx, w, h, [-0.03, 1.03, 0, 2.9], [44, 16, 16, 30], {xt:[0,0.25,0.5,0.75,1], yt:[0,1,2]});
+    const hh = 1/n;
+    for (let i = 0; i < n; i++){ const a = i*hh, b = a + hh, c = a + hh/2;
+      ctx.beginPath(); ctx.moveTo(X(a), Y(0));
+      if (m === 'L' || m === 'R' || m === 'M'){ const v = f(m === 'L' ? a : m === 'R' ? b : c); ctx.lineTo(X(a), Y(v)); ctx.lineTo(X(b), Y(v)); }
+      else if (m === 'T'){ ctx.lineTo(X(a), Y(f(a))); ctx.lineTo(X(b), Y(f(b))); }
+      else { // parabola through a, c, b
+        const fa = f(a), fc = f(c), fb = f(b);
+        for (let j = 0; j <= 24; j++){ const s = j/24, x = a + s*hh; const L0 = 2*(s - 0.5)*(s - 1), L1 = -4*s*(s - 1), L2 = 2*s*(s - 0.5); ctx.lineTo(X(x), Y(fa*L0 + fc*L1 + fb*L2)); } }
+      ctx.lineTo(X(b), Y(0)); ctx.closePath();
+      ctx.fillStyle = i % 2 ? 'rgba(212,71,27,.16)' : 'rgba(212,71,27,.24)'; ctx.fill();
+      ctx.strokeStyle = C.red; ctx.lineWidth = 1.2; ctx.stroke(); }
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2.2; curve(ctx, X, Y, f, 0, 1);
+    ctx.font = 'italic 20px "Instrument Serif", serif'; ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.fillText('eˣ', X(0.9), Y(f(0.9)) - 14);
+  }
+  sl.oninput = draw; addEventListener('resize', () => { G = fit(cv); draw(); }); requestAnimationFrame(draw);
+})();
+
+/* ---------- 04 Euler ---------- */
+(() => {
+  const cv = $('c4'), sl = $('d4'); let G = fit(cv);
+  const lam = 10, T = 1.2;
+  function draw(){
+    const dt = +sl.value; $('d4v').textContent = fr(dt, 3);
+    const ge = 1 - lam*dt, gi = 1/(1 + lam*dt);
+    $('o4l').textContent = fr(lam*dt, 2); $('o4e').textContent = fr(ge, 2); $('o4i').textContent = fr(gi, 3);
+    const s = $('o4s'), stable = Math.abs(ge) <= 1; s.textContent = stable ? (ge < 0 ? 'oscille' : 'stable') : 'instable'; s.className = stable ? '' : 'bad';
+    const {ctx, w, h} = G; ctx.clearRect(0,0,w,h);
+    const {X, Y} = frame(ctx, w, h, [0, T, -1.6, 1.6], [44, 16, 16, 30], {xt:[0,0.2,0.4,0.6,0.8,1,1.2], yt:[-1.5,-1,-0.5,0,0.5,1,1.5]});
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2; curve(ctx, X, Y, t => Math.exp(-lam*t), 0, T);
+    const run = (g, col) => { ctx.save(); ctx.beginPath(); ctx.rect(X(0), Y(1.6), X(T) - X(0), Y(-1.6) - Y(1.6)); ctx.clip();
+      ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.6; ctx.beginPath(); let x = 1;
+      const pts = []; for (let t = 0; t <= T + 1e-9; t += dt){ pts.push([t, x]); x *= g; }
+      pts.forEach(([t, v], i) => i ? ctx.lineTo(X(t), Y(v)) : ctx.moveTo(X(t), Y(v))); ctx.stroke();
+      if (pts.length < 120) pts.forEach(([t, v]) => { ctx.beginPath(); ctx.arc(X(t), Y(v), 2.6, 0, 7); ctx.fill(); });
+      ctx.restore(); };
+    run(gi, C.blue); run(ge, C.red);
+    ctx.strokeStyle = C.line; ctx.setLineDash([]);
+  }
+  sl.oninput = draw; addEventListener('resize', () => { G = fit(cv); draw(); }); requestAnimationFrame(draw);
+})();
+
+/* ---------- 05 transport ---------- */
+(() => {
+  const cv = $('c5'), sl = $('k5'); let G = fit(cv); addEventListener('resize', () => G = fit(cv));
+  const N = 100, dx = 1/N, c = 1, ords = {S1:'1', S2:'—', S3:'1', S5:'2'};
+  const u0 = x => (x > 0.1 && x < 0.3) ? 1 : 0;
+  let u, n, scheme = seg('s5', v => { scheme = v; reset(); }), acc = 0, last = 0, blown = false;
+  function reset(){ u = Float64Array.from({length:N}, (_, i) => u0((i + 0.5)*dx)); n = 0; blown = false; }
+  sl.oninput = reset; reset();
+  function step(){
+    const L = +sl.value, v = new Float64Array(N);
+    for (let i = 0; i < N; i++){ const um = u[(i - 1 + N) % N], ui = u[i], up = u[(i + 1) % N];
+      v[i] = scheme === 'S1' ? ui - L*(up - ui)
+           : scheme === 'S2' ? ui - L/2*(up - um)
+           : scheme === 'S3' ? ui - L*(ui - um)
+           : ui - L/2*(up - um) + L*L/2*(up - 2*ui + um); }
+    u = v; n++;
+  }
+  loop(cv, t => {
+    const L = +sl.value; $('k5v').textContent = fr(L, 2);
+    const dt = L*dx/c, steps = Math.round(1/dt); // one full turn of the domain
+    if (!blown){ const k = Math.max(1, Math.round(steps/180)); for (let j = 0; j < k; j++) step(); }
+    let mx = 0; for (const v of u) mx = Math.max(mx, Math.abs(v)); if (!isFinite(mx) || mx > 50) blown = true;
+    if (n >= steps * 2 && !blown){ acc += 1/60; if (acc > 1){ acc = 0; reset(); } }
+    if (blown){ acc += 1/60; if (acc > 1.6){ acc = 0; reset(); } }
+    $('o5n').textContent = n; $('o5m').textContent = isFinite(mx) ? (mx > 999 ? sci(mx) : fr(mx, 3)) : '∞'; $('o5o').textContent = ords[scheme];
+    const s = $('o5s'); const unstable = blown || mx > 1.5 || L > 1;
+    s.textContent = blown ? 'explosion' : unstable ? 'instable' : 'stable'; s.className = unstable ? 'bad' : '';
+    const {ctx, w, h} = G; ctx.clearRect(0,0,w,h);
+    const {X, Y} = frame(ctx, w, h, [0, 1, -0.6, 1.6], [44, 16, 16, 30], {xt:[0,0.25,0.5,0.75,1], yt:[-0.5,0,0.5,1,1.5]});
+    const tt = n*dt, sh = x => { let y = x - c*tt; y -= Math.floor(y); return u0(y); };
+    ctx.strokeStyle = C.mute; ctx.lineWidth = 1.4; ctx.setLineDash([5,4]); curve(ctx, X, Y, sh, 0, 1, 1000); ctx.setLineDash([]);
+    ctx.save(); ctx.beginPath(); ctx.rect(X(0), Y(1.6), X(1) - X(0), Y(-0.6) - Y(1.6)); ctx.clip();
+    ctx.strokeStyle = C.red; ctx.lineWidth = 2.2; ctx.beginPath();
+    for (let i = 0; i < N; i++){ const x = (i + 0.5)*dx, y = Math.max(-5, Math.min(5, u[i])); i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)); }
+    ctx.stroke(); ctx.restore();
+    if (blown){ ctx.fillStyle = 'rgba(248,245,238,.92)'; ctx.fillRect(w/2 - 150, h*0.42 - 34, 300, 50); ctx.strokeStyle = C.red; ctx.strokeRect(w/2 - 150 + .5, h*0.42 - 34 + .5, 300, 50);
+      ctx.font = 'italic 32px "Instrument Serif", serif'; ctx.fillStyle = C.red; ctx.textAlign = 'center'; ctx.fillText('le schéma explose', w/2, h*0.42); }
+  });
+})();
+</script>
+</body>
+</html>
